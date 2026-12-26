@@ -52,7 +52,12 @@
 - **8GB 内存极限优化**：将 ZRAM 从默认 4 GiB LZ4 扩容并切换为 **6 GiB `zstd`**，配套调优 `swappiness=85`、`page-cluster=0`、`vfs_cache_pressure=60` 等 VM 参数。
 - **响应调优**：调整 SM8250 `schedutil/rate_limit_us=500`、6.18 主线 `3d00000.gpu/polling_interval=10` 与 UFS 预读/关 iostats。
 
-### 5. 防变砖模块保护（Bootloop Guard）
+### 5. 全机后台日志洪峰与遥测耗电精修（v1.2 新增）
+- **根治 `drmhwc` 每秒 ~240 条日志刷屏**：Slate V2.4 下 `hwc3-service.drm` 每帧持续输出 `Encountered multiple cursor planes for CRTC 93`，导致 `logd` 长期占用 CPU；通过 `persist.log.tag.drmhwc=E` 将其清零，`logd` 占用降至 `0.0%`。
+- **压制 `audioserver` AudioBoost / 调试日志刷屏**：动态在开机阶段对 `/system_ext/etc/Multimedia_Daemon_List.xml` 绑定挂载补丁，关闭 `audioBoostEnable` 与 `audioUadUxEnable`，并将默认遗留的 `AudioBoost` / `AudioFlinger` / `AudioTrack` 等 `DEBUG` 日志级别降至 `W`/`E`。
+- **关闭 OPPO 后台统计遥测守护进程**：禁用 `ostatsd`、`ostats_pullerd` 与 `ostats_tpd`。
+
+### 6. 防变砖模块保护（Bootloop Guard）
 位于 [`modules/tb371fc_bootloop_guard/`](modules/tb371fc_bootloop_guard/)：
 - 若连续 2 次开机未能到达 `sys.boot_completed=1`，第 3 次启动阶段自动给其余所有模块写入 `disable` 标记并重启救回，正常开机 10 秒后自动清零计数。
 
@@ -66,7 +71,7 @@ TB371FC-ColorOS17-Enhancement/
 ├── LICENSE                                # MIT 开源协议
 ├── build_all.py                           # 一键打包所有 SukiSU/Magisk 模块 zip 到 dist/
 ├── dist/                                  # 打包好的成品模块（可直接刷入）
-│   ├── tb371fc-c17-extreme-perf-v1.1.zip  # 极限性能 + 6GB ZRAM + 扫一扫 10s 卡顿修复
+│   ├── tb371fc-c17-extreme-perf-v1.2.zip  # 极限性能 + 6GB ZRAM + 扫一扫 10s 卡顿修复 + 后台日志/遥测精修
 │   ├── tb371fc-dashboard-v2.0.zip         # 全能控制仪表盘 WebUI（功率表/限充/144Hz/温控切换）
 │   └── tb371fc-bootloop-guard-v1.0.zip    # 开机卡米自动禁用模块保护
 ├── modules/                               # 各模块完整可读源码
@@ -85,7 +90,7 @@ TB371FC-ColorOS17-Enhancement/
 1. 将 `dist/` 目录下的 3 个 `.zip` 文件传到平板（或自行运行 `python build_all.py` 重新打包）。
 2. 打开 **SukiSU-Nova → 模块 → 从本地安装**，依次刷入：
    - `tb371fc-bootloop-guard-v1.0.zip`（建议先装防卡米兜底）
-   - `tb371fc-c17-extreme-perf-v1.1.zip`（含 6GB ZRAM + 温控释放 + 扫码 10s 卡顿修复）
+   - `tb371fc-c17-extreme-perf-v1.2.zip`（含 6GB ZRAM + 温控释放 + 扫码 10s 卡顿修复 + 后台日志/遥测精修）
    - `tb371fc-dashboard-v2.0.zip`（全能控制仪表盘 WebUI）
 3. 重启平板后，在 SukiSU 模块页点击「**TB371FC 全能控制仪表盘**」的 **WebUI** 即可实时监控与调节。
 

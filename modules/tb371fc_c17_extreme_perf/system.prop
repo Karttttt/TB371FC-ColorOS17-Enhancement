@@ -1,2 +1,17 @@
 persist.sys.horae.enable=0
 ro.oplus.audio.thermal_control=0
+log.tag.drmhwc=E
+persist.log.tag.drmhwc=E
+log.tag.AudioBoost=E
+persist.log.tag.AudioBoost=E
+log.tag.AudioFlinger=W
+log.tag.AudioTrack=W
+log.tag.AudioRecord=W
+log.tag.APM_AudioPolicyManager=W
+log.tag.AudioPolicyManagerExtImpl=W
+log.tag.PatchPanel=W
+log.tag.DeviceStatisticsService=W
+log.tag.GameAudioEffects=W
+persist.sys.ostatsd.enable=0
+persist.sys.ostats_pullerd.enable=0
+persist.sys.ostats_tpd.enable=0
