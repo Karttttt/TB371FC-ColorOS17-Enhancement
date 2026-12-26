@@ -1,0 +1,17 @@
+# OS & Python cache
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Never commit ROM images, backups, APKs, or private dumps
+*.img
+*.bin
+*.apk
+*.log
+*.bak
+*.tmp
+sn.img
+backups/
+roms/
+downloads/

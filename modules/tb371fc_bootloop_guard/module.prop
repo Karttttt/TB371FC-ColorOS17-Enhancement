@@ -1,0 +1,6 @@
+id=tb371fc_bootloop_guard
+name=TB371FC Bootloop Guard
+version=v1.0
+versionCode=100
+author=Karttttt (for ColorOS 17 Slate by Coolapk @xiuyiqra / xiuyityer)
+description=Auto-disables all other SukiSU/Magisk modules if 2 consecutive boots fail to reach sys.boot_completed=1.

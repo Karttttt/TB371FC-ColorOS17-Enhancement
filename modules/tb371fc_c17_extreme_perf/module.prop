@@ -1,0 +1,6 @@
+id=tb371fc_c17_extreme_perf
+name=TB371FC ColorOS 17 Extreme Perf, 6GB ZRAM & Scan Fix
+version=v1.1
+versionCode=110
+author=Karttttt (for ColorOS 17 Slate by Coolapk @xiuyiqra / xiuyityer)
+description=Unleashes SM8250 CPU/GPU software thermal caps (keeps 110C HW fuse & stock battery charging ctl), disables ColorOS horae throttle, expands ZRAM to 6GB zstd, tunes 6.18.65 sched/GPU/UFS responsiveness, and mounts /odm/etc/camera/fwk_config.json (isSkipSendOplusExtCamCmd=true) to fix 10s camera scan stall.

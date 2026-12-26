@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TB371FC 全能控制仪表盘</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f2f5fa;--card:#ffffff;--ink:#131b26;--sub:#64748b;--line:#e2e8f0;
+  --accent:#1668ff;--green:#059669;--green-bg:#dcfce7;--amber:#d97706;--amber-bg:#fef3c7;
+  --red:#dc2626;--red-bg:#fee2e2;--soft:#e8f1ff;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0b0f17;--card:#141b26;--ink:#f1f5f9;--sub:#94a3b8;--line:#232f42;
+    --accent:#60a5fa;--green:#34d399;--green-bg:#064e3b;--amber:#fbbf24;--amber-bg:#451a03;
+    --red:#f87171;--red-bg:#450a0a;--soft:#172554;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) 16px calc(32px + env(safe-area-inset-bottom))}
+.wrap{max-width:900px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 2px 14px;gap:12px;flex-wrap:wrap}
+h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
+.sub{font-size:12px;color:var(--sub);margin-top:2px}
+.btns{display:flex;gap:8px}
+button{border:none;border-radius:12px;padding:9px 14px;font:600 13px/1 system-ui,sans-serif;background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08);cursor:pointer;transition:transform .12s,background .15s}
+button:active{transform:scale(.96)}
+button.on{background:var(--accent);color:#fff}
+button.warn-on{background:var(--amber);color:#fff}
+.hero,.panel{background:var(--card);border-radius:20px;padding:18px 20px;box-shadow:0 3px 14px rgba(0,0,0,.05);margin-bottom:14px}
+.panel h2{font-size:16px;font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.hero-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;background:var(--soft);color:var(--accent)}
+.pill.ok{background:var(--green-bg);color:var(--green)}
+.pill.warn{background:var(--amber-bg);color:var(--amber)}
+.pill.dis{background:var(--red-bg);color:var(--red)}
+.watt-row{display:flex;align-items:baseline;gap:14px;margin:12px 0 6px;flex-wrap:wrap}
+.watt{font-size:52px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-2px;line-height:1}
+.watt small{font-size:20px;font-weight:700;margin-left:4px;letter-spacing:0}
+.peak{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.peak b{color:var(--ink)}
+.chart-box{margin-top:12px;background:var(--bg);border-radius:14px;padding:8px 10px}
+svg.chart{width:100%;height:96px;display:block}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media(min-width:680px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{background:var(--card);border-radius:16px;padding:13px 15px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.k{font-size:12px;color:var(--sub);margin-bottom:5px}
+.v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.v small{font-size:12px;font-weight:600;color:var(--sub);margin-left:3px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.seg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seg button,.seg2 button{background:var(--bg);padding:11px 8px;border:1.5px solid transparent;box-shadow:none}
+.seg button.on,.seg2 button.on{background:var(--soft);color:var(--accent);border-color:var(--accent)}
+.ctrl-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);gap:12px}
+.ctrl-row:last-child{border-bottom:none}
+.ctrl-row p{font-size:12px;color:var(--sub);margin-top:2px}
+.note{font-size:12px;color:var(--sub);margin-top:8px}
+.row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;gap:10px}
+.row:last-child{border-bottom:none}
+.row span{color:var(--sub)}
+.row b{font-variant-numeric:tabular-nums;text-align:right}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#111827ee;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:600;display:none;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.err{background:var(--red-bg);color:var(--red);padding:10px 14px;border-radius:12px;font-size:13px;margin-bottom:12px;display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>TB371FC 全能控制仪表盘</h1>
+      <div class="sub">ColorOS 17 · 6.18.65 · 充电电表 / 护电池限流 / 144Hz / 性能控制</div>
+    </div>
+    <div class="btns">
+      <button id="toggleBtn" class="on">1s 刷新中</button>
+      <button id="resetBtn">清峰值</button>
+    </div>
+  </header>
+
+  <div id="err" class="err"></div>
+
+  <section class="hero">
+    <div class="hero-top">
+      <span id="statusPill" class="pill">读取中…</span>
+      <span id="protoPill" class="pill">协议: —</span>
+      <span id="cpPill" class="pill">电荷泵: —</span>
+    </div>
+    <div class="watt-row">
+      <div class="watt" id="mainW">--.-<small>W</small></div>
+      <div class="peak">
+        <div>峰值充电：<b id="peakW">0.0 W</b></div>
+        <div id="subW">电池净充放：— · 主 USB：—</div>
+      </div>
+    </div>
+    <div class="chart-box">
+      <svg class="chart" id="chart" viewBox="0 0 600 96" preserveAspectRatio="none"></svg>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>护电池充电保护 <span id="guardBadge" class="pill">关闭</span></h2>
+    <div class="ctrl-row">
+      <div>
+        <b>自动电量上限保护</b>
+        <p>达到上限自动降到 500mA 极低热涓流（亮屏即近似旁路供电），掉 5% 自动恢复快充</p>
+      </div>
+      <button id="btnGuard">开启</button>
+    </div>
+    <div class="ctrl-row">
+      <div><b>保护阈值档位</b><p>推荐日常选 80%（显著延缓电池健康度衰减）</p></div>
+      <div class="btns" id="capBtns">
+        <button data-cap="75">75%</button>
+        <button data-cap="80">80%</button>
+        <button data-cap="85">85%</button>
+        <button data-cap="90">90%</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div>
+        <b>边玩边充 · 立即低热限流（500mA / ~2.4W）</b>
+        <p>插着快充头玩大型游戏或长时间当副屏时打开，大幅减少充电发热；不玩时关掉秒回快充</p>
+      </div>
+      <button id="btnCool">关闭</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>屏幕刷新率锁定 <span id="fpsBadge" class="pill">实时 — Hz</span></h2>
+    <div class="seg" id="fpsBtns">
+      <button data-fps="auto">自动</button>
+      <button data-fps="60">60 Hz</button>
+      <button data-fps="120">120 Hz</button>
+      <button data-fps="144">144 Hz 满血</button>
+    </div>
+    <p class="note">锁定 144 Hz 后系统与应用均强制跑 144 Hz，即时生效无需重启。</p>
+  </section>
+
+  <section class="panel">
+    <h2>性能与温控模式 <span id="perfBadge" class="pill ok">极限性能</span></h2>
+    <div class="seg2" id="perfBtns">
+      <button data-perf="extreme">🔥 极限性能（70℃+ / 关 horae）</button>
+      <button data-perf="balanced">🌿 均衡省电（48℃ 原配温控）</button>
+    </div>
+    <div class="seg2" style="margin-top:10px">
+      <button id="btnDrop">🧹 清理系统缓存释放内存</button>
+      <button id="btnAot">⚡ 编译加速已装第三方 App</button>
+    </div>
+    <p class="note">两种温控档位热切换即时生效，始终保留 110℃ 硬件过温熔断与电池充电保护。</p>
+  </section>
+
+  <section class="grid">
+    <div class="card"><div class="k">可用内存 / 总量</div><div class="v" id="memV">—</div></div>
+    <div class="card"><div class="k">6GB ZRAM 已用</div><div class="v" id="zramV">—</div></div>
+    <div class="card"><div class="k">CPU 超大核频率</div><div class="v" id="cpuF">—<small>GHz</small></div></div>
+    <div class="card"><div class="k">GPU Adreno 650</div><div class="v" id="gpuF">—<small>MHz</small></div></div>
+    <div class="card"><div class="k">电池净电流</div><div class="v" id="batMa">—<small>mA</small></div></div>
+    <div class="card"><div class="k">电池 / USB 电压</div><div class="v" id="batV">—<small>V</small></div></div>
+    <div class="card"><div class="k">电池 / 机身温度</div><div class="v" id="batT">—<small>℃</small></div></div>
+    <div class="card"><div class="k">CPU 超大核温度</div><div class="v" id="cpuT">—<small>℃</small></div></div>
+  </section>
+
+  <section class="panel">
+    <h2>充电协议与电池健康详情</h2>
+    <div class="row"><span>当前电量 / 循环次数</span><b id="dCapCyc">—</b></div>
+    <div class="row"><span>PM8150B USB 协议与限流</span><b id="dUsbType">—</b></div>
+    <div class="row"><span>TCPM PD/PPS 协商</span><b id="dTcpm">—</b></div>
+    <div class="row"><span>SMB1396 电荷泵状态</span><b id="dCp">—</b></div>
+    <div class="row"><span>电池健康容量</span><b id="dHealth">—</b></div>
+  </section>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+const el = id => document.getElementById(id);
+const CTRL = '/data/adb/modules/tb371fc_charge_meter/bin/ctrl.sh';
+let seq = 0, running = true, peakW = 0, history = [], curCfg = {};
+
+function toast(msg) {
+  const t = el('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(t._tid); t._tid = setTimeout(() => t.style.display = 'none', 2200);
+}
+
+function ksuExec(cmd, timeoutMs = 5000) {
+  return new Promise((resolve, reject) => {
+    const b = window.ksu;
+    if (!b || typeof b.exec !== 'function') return reject(new Error('请在 SukiSU-Nova 模块 WebUI 中打开'));
+    const cb = 'dbCb' + (++seq);
+    let done = false;
+    const t = setTimeout(() => fin(1, '', '命令超时'), timeoutMs);
+    function fin(code, out, err) {
+      if (done) return; done = true; clearTimeout(t);
+      try { delete window[cb]; } catch(_) {}
+      if (typeof code === 'string' && out === undefined && code.trim().startsWith('{')) {
+        try { const o = JSON.parse(code); code = o.errno ?? 0; out = o.stdout ?? ''; err = o.stderr ?? ''; } catch(_) {}
+      } else if (code && typeof code === 'object') {
+        out = code.stdout ?? ''; err = code.stderr ?? ''; code = code.errno ?? 0;
+      }
+      if (code === 0) resolve(String(out || '').trim());
+      else reject(new Error(err || ('exit ' + code)));
+    }
+    window[cb] = (c, o, e) => fin(c, o, e);
+    try {
+      const r = b.exec(cmd, '{}', cb);
+      if (r && typeof r.then === 'function') r.then(v => fin(0, v), e => fin(1, '', String(e)));
+      else if (typeof r === 'string' && r.trim().startsWith('{')) fin(r);
+    } catch (e) { fin(1, '', String(e)); }
+  });
+}
+
+function activeBracket(s) {
+  const m = String(s || '').match(/\[([^\]]+)\]/);
+  return m ? m[1] : (s || '—');
+}
+
+function drawChart() {
+  const svg = el('chart');
+  if (history.length < 2) { svg.innerHTML = ''; return; }
+  const maxV = Math.max(10, Math.ceil(Math.max(...history) / 5) * 5);
+  const w = 600, h = 96, pad = 8;
+  const pts = history.map((v, i) => `${((i / (history.length - 1)) * w).toFixed(1)},${(h - pad - (Math.max(0, v) / maxV) * (h - pad * 2)).toFixed(1)}`);
+  svg.innerHTML =
+    `<line x1="0" y1="${pad}" x2="${w}" y2="${pad}" stroke="currentColor" stroke-opacity=".12" stroke-dasharray="4 4"/>` +
+    `<polygon points="0,${h} ${pts.join(' ')} ${w},${h}" fill="#1668ff" fill-opacity=".16"/>` +
+    `<polyline points="${pts.join(' ')}" fill="none" stroke="#1668ff" stroke-width="2.5" stroke-linejoin="round"/>` +
+    `<text x="6" y="16" fill="currentColor" fill-opacity=".55" font-size="11">刻度上限 ${maxV} W</text>`;
+}
+
+function render(d) {
+  curCfg = d.cfg || {};
+  const batV = d.bat.uv / 1e6;
+  const isChg = d.bat.status === 'Charging' || d.bat.status === 'Full';
+  const batNetA = isChg ? Math.abs(d.bat.ua / 1e6) : -Math.abs(d.bat.ua / 1e6);
+  const batW = batV * batNetA;
+  const usbV = d.usb.uv / 1e6;
+  const usbA = Math.abs(d.usb.ua) / 1e6;
+  const usbW = usbV * usbA;
+  const cpActive = d.cp.online === 1 || d.cp.status === 'Charging';
+  const mainW = isChg ? Math.max(batW, usbW) : batW;
+
+  if (isChg && mainW > peakW) peakW = mainW;
+  history.push(Math.max(0, mainW));
+  if (history.length > 60) history.shift();
+  drawChart();
+
+  el('mainW').innerHTML = `${mainW.toFixed(1)}<small>W</small>`;
+  el('peakW').textContent = `${peakW.toFixed(1)} W`;
+  el('subW').textContent = `电池净充放：${batW >= 0 ? '+' : ''}${batW.toFixed(1)} W · 主 USB：${usbW.toFixed(1)} W`;
+
+  const sp = el('statusPill');
+  if (d.bat.status === 'Charging') { sp.textContent = '⚡ 充电中'; sp.className = 'pill ok'; }
+  else if (d.bat.status === 'Full') { sp.textContent = '✅ 已充满'; sp.className = 'pill ok'; }
+  else { sp.textContent = '🔋 放电中'; sp.className = 'pill dis'; }
+
+  const p1 = activeBracket(d.tcpm.type), p2 = activeBracket(d.usb.type);
+  const proto = (p1 && p1 !== 'C' && p1 !== '—') ? p1 : p2;
+  el('protoPill').textContent = `协议: ${proto}`;
+  el('protoPill').className = /PD|PPS/.test(proto) ? 'pill ok' : 'pill';
+
+  el('cpPill').textContent = cpActive ? '🚀 电荷泵已激活' : '电荷泵: 待机';
+  el('cpPill').className = cpActive ? 'pill ok' : 'pill';
+
+  const gOn = curCfg.chg_guard === 1;
+  const cOn = curCfg.chg_manual_cool === 1;
+  el('btnGuard').textContent = gOn ? '已开启' : '已关闭';
+  el('btnGuard').className = gOn ? 'on' : '';
+  el('btnCool').textContent = cOn ? '低热限流中' : '关闭';
+  el('btnCool').className = cOn ? 'warn-on' : '';
+  const gb = el('guardBadge');
+  if (cOn) { gb.textContent = '手动低热限流 (500mA)'; gb.className = 'pill warn'; }
+  else if (gOn) { gb.textContent = `自动保护 ≤${curCfg.chg_max}%`; gb.className = 'pill ok'; }
+  else { gb.textContent = '未开启'; gb.className = 'pill'; }
+  document.querySelectorAll('#capBtns button').forEach(b => b.className = Number(b.dataset.cap) === curCfg.chg_max ? 'on' : '');
+
+  el('fpsBadge').textContent = `实时 ${Math.round(d.sys.live_fps)} Hz`;
+  document.querySelectorAll('#fpsBtns button').forEach(b => b.className = b.dataset.fps === curCfg.fps_mode ? 'on' : '');
+
+  const isExt = curCfg.perf_mode !== 'balanced';
+  el('perfBadge').textContent = isExt ? '🔥 极限性能' : '🌿 均衡省电';
+  el('perfBadge').className = isExt ? 'pill warn' : 'pill ok';
+  document.querySelectorAll('#perfBtns button').forEach(b => b.className = b.dataset.perf === (isExt ? 'extreme' : 'balanced') ? 'on' : '');
+
+  const mA = (d.sys.mem_avail / 1048576).toFixed(2), mT = (d.sys.mem_total / 1048576).toFixed(1);
+  const sU = ((d.sys.swap_total - d.sys.swap_free) / 1048576).toFixed(2), sT = (d.sys.swap_total / 1048576).toFixed(1);
+  el('memV').innerHTML = `${mA}<small>/ ${mT}G</small>`;
+  el('zramV').innerHTML = `${sU}<small>/ ${sT}G</small>`;
+  el('cpuF').innerHTML = `${(d.sys.c7 / 1e6).toFixed(2)}<small>GHz</small>`;
+  el('gpuF').innerHTML = `${Math.round(d.sys.gpuc / 1e6)}<small>MHz</small>`;
+  el('batMa').innerHTML = `${(batNetA * 1000).toFixed(0)}<small>mA</small>`;
+  el('batV').innerHTML = `${batV.toFixed(2)}<small>/ ${(d.cp.uv > d.usb.uv ? d.cp.uv/1e6 : usbV).toFixed(1)}V</small>`;
+  el('batT').innerHTML = `${(d.bat.temp/10).toFixed(1)}<small>/ ${(d.therm.skin/1000).toFixed(1)}℃</small>`;
+  el('cpuT').innerHTML = `${(d.therm.cpu/1000).toFixed(1)}<small>℃</small>`;
+
+  el('dCapCyc').textContent = `${d.bat.cap}% · 已循环 ${d.bat.cycles} 次`;
+  el('dUsbType').textContent = `${p2} · 限流 ${(d.usb.icl/1e6).toFixed(2)} A`;
+  el('dTcpm').textContent = d.tcpm.online ? `${p1} · ${(d.tcpm.uv/1e6).toFixed(2)}V (上限 ${(d.tcpm.vmax/1e6).toFixed(1)}V ${(d.tcpm.imax/1e6).toFixed(2)}A)` : '未接入 USB-C PD';
+  el('dCp').textContent = cpActive ? `运行中 · ${(d.cp.uv/1e6).toFixed(2)}V (限流 ${(d.cp.imax/1e6).toFixed(2)}A)` : `未激活 (${d.cp.status || 'Idle'})`;
+  el('dHealth').textContent = (d.bat.full > 0 && d.bat.design > 0) ? `${Math.round(d.bat.full/1000)} / ${Math.round(d.bat.design/1000)} mAh (${(d.bat.full*100/d.bat.design).toFixed(1)}%)` : '—';
+  el('err').style.display = 'none';
+}
+
+async function runCmd(args, msg, timeoutMs = 6000) {
+  try {
+    const out = await ksuExec(`sh ${CTRL} ${args}`, timeoutMs);
+    render(JSON.parse(out));
+    if (msg) toast(msg);
+  } catch (e) {
+    el('err').textContent = '执行失败: ' + e.message;
+    el('err').style.display = 'block';
+  }
+}
+
+el('toggleBtn').onclick = () => {
+  running = !running;
+  el('toggleBtn').textContent = running ? '1s 刷新中' : '已暂停';
+  el('toggleBtn').className = running ? 'on' : '';
+  if (running) runCmd('status');
+};
+el('resetBtn').onclick = () => { peakW = 0; history = []; el('peakW').textContent = '0.0 W'; drawChart(); };
+el('btnGuard').onclick = () => runCmd(`set_chg_guard ${curCfg.chg_guard === 1 ? 0 : 1}`, curCfg.chg_guard === 1 ? '已关闭自动电量上限' : `已开启自动电量保护 (≤${curCfg.chg_max || 80}%)`);
+el('btnCool').onclick = () => runCmd(`set_chg_cool ${curCfg.chg_manual_cool === 1 ? 0 : 1}`, curCfg.chg_manual_cool === 1 ? '已恢复满血快充' : '已开启边玩边充低热限流 (500mA)');
+document.querySelectorAll('#capBtns button').forEach(b => b.onclick = () => runCmd(`set_chg_max ${b.dataset.cap}`, `保护阈值已设为 ${b.dataset.cap}%`));
+document.querySelectorAll('#fpsBtns button').forEach(b => b.onclick = () => runCmd(`set_fps ${b.dataset.fps}`, `刷新率已切换为 ${b.textContent}`));
+document.querySelectorAll('#perfBtns button').forEach(b => b.onclick = () => runCmd(`set_perf ${b.dataset.perf}`, b.dataset.perf === 'extreme' ? '已切至极限性能模式' : '已切至均衡省电模式'));
+el('btnDrop').onclick = () => runCmd('drop_caches', '已释放系统页面缓存');
+el('btnAot').onclick = () => { toast('正在编译加速已装第三方 App，请稍等…'); runCmd('aot_user', '第三方 App 编译加速完成！', 90000); };
+
+runCmd('status');
+setInterval(() => { if (running) runCmd('status'); }, 1000);
+</script>
+</body>
+</html>
