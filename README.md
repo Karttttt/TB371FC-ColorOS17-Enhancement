@@ -1,6 +1,6 @@
-# TB371FC · ColorOS 17 (Slate V2.4) 深度增强与 Bug 修复套件
+# TB371FC · ColorOS 17 (Slate V2.4 / V2.5) 深度增强与 Bug 修复套件
 
-适用于 **联想小新 Pad Pro 12.7 2023 骁龙版（TB371FC / SM8250 / spinel）** 刷入 **ColorOS 17 · Slate V2.4**（Android 17 / ACK 6.18.65 主线内核 / SukiSU-Nova）后的全套开源增强模块与底层疑难 Bug 修复方案。
+适用于 **联想小新 Pad Pro 12.7 2023 骁龙版（TB371FC / SM8250 / spinel）** 刷入 **ColorOS 17 · Slate V2.4 / V2.5**（Android 17 / ACK 6.18.65 主线内核 / SukiSU-Nova）后的全套开源增强模块与底层疑难 Bug 修复方案。
 
 > **免责声明**：本仓库仅包含开源 Magisk / SukiSU 模块、WebUI 控制面板与修复脚本，**不包含**任何闭源 ROM 镜像、厂商固件或个人备份文件。刷入模块前请确保已解锁 Bootloader 且做好数据备份，**切勿回锁 Bootloader**。
 
@@ -10,9 +10,9 @@
 
 本项目完全基于以下优秀上游作品构建与完善，向原作者致以诚挚感谢：
 
-- **ColorOS 17 · Slate V2.4 移植 ROM 原作者**：酷安 **`@xiuyiqra`** / GitHub **[xiuyityer](https://github.com/xiuyityer)**（`TB371FC Port` / [xiuyityer.me](https://www.xiuyityer.me)）
+- **ColorOS 17 · Slate V2.4 / V2.5 移植 ROM 原作者**：酷安 **`@xiuyiqra`** / GitHub **[xiuyityer](https://github.com/xiuyityer)**（`TB371FC Port` / [xiuyityer.me](https://www.xiuyityer.me)）
   - 上游相关开源仓库：[xiuyityer/TB371FC-ColorOS17-Handoff](https://github.com/xiuyityer/TB371FC-ColorOS17-Handoff)、[xiuyityer/Skyward-TB371FC](https://github.com/xiuyityer/Skyward-TB371FC)
-  - 完成了联想 TB371FC 向 **Android 17 + Linux 6.18.65 主线内核 + ColorOS 17** 的高质量移植，并在 Slate V2.4 中实现了 5GHz Wi-Fi 满格校准、原厂真实 MAC 恢复、OPPO 互传 80MHz、A/B 槽位自动标记、DPU 硬件合成（Q12）、PD/PPS 35W 快充、HDR10+ 解码与内置 Slate WebUI v2.7.1。
+  - 完成了联想 TB371FC 向 **Android 17 + Linux 6.18.65 主线内核 + ColorOS 17** 的高质量移植，并在 Slate V2.4 / V2.5 中持续实现了 5GHz Wi-Fi 满格校准、原厂真实 MAC 恢复、OPPO 互传 80MHz、原装 20W QC3.0 + PD/PPS 35W 快充、冷启动提速、护眼零闪屏、30 项常用 App 144Hz 解锁、通信共享修复与内置 Slate WebUI v2.7.3。
 - **社区开源组件推荐搭配**：
   - [SukiSU-Ultra / SukiSU-Nova](https://github.com/SukiSU-Ultra/SukiSU-Ultra)（系统内置 Root 与 WebUI 框架）
   - [bindhosts](https://github.com/bindhosts/bindhosts) + [AdAway](https://github.com/AdAway/AdAway)（系统级无 VPN 去广告）
@@ -38,27 +38,28 @@
   1. 自动备份并精准修改 `/data/data/com.tencent.mm/files/mmkv/flutter_vulkan_config` 中的 `vulkan_test_result` 为 `0`，并严格按 MMKV 校验格式重算 `.crc` 中的 CRC32，使微信 Flutter 稳定回退到 Mesa OpenGL ES（`libEGL_mesa.so`），不再加载 `vulkan.freedreno.so`；
   2. 自动对微信主包、XWeb 及 195 MB Tinker 二级热更包（`tinker_classN.apk`）执行 `speed-profile` 原生 AOT 编译，消除纯解释执行造成的页面打开卡顿。
 
-### 3. TB371FC 全能控制仪表盘 v2.0（SukiSU WebUI）
+### 3. TB371FC 全能控制仪表盘 v2.1（SukiSU WebUI）
 位于 [`modules/tb371fc_dashboard/`](modules/tb371fc_dashboard/)，直接在 SukiSU-Nova 模块页点「WebUI」打开：
 - **实时充电功率表 & 曲线图**：读取 `mm8013` 电量计、`pm8150b-usb`、`tcpm-source-psy` 与 `smb1396-cp` 电荷泵节点，实时展示充电瓦数、峰值功率、PD/PPS 协议握手状态、电荷泵状态与电池健康度（循环次数 / 实际容量）。
-- **护电池上限保护 + 边玩边充低热限流**：支持 75% / 80% / 85% / 90% 自动电量上限（后台每 30 秒轻量巡检，达阈值自动限流至 `500mA` 极低热涓流，掉电 5% 自动恢复快充），并提供一键「边玩边充 500mA 低热限流」开关。
+- **护电池上限保护 + 边玩边充低热限流（v2.1 升级）**：支持 75% / 80% / 85% / 90% 自动电量上限（后台每 10 秒轻量巡检，达阈值**联动关闭 SMB1396 35W PPS 电荷泵**并将主充压至 6.18 内核最低 `500 mA` ≈ 2.4 W，掉电 5% 自动恢复满血快充；注：6.18 内核未开放 0 mA 硬件断充接口，亮屏使用可稳住电量实现近似旁路供电，息屏长充仍会极慢涓流补电）。
 - **一键刷新率锁定**：支持 **自动 / 60 Hz / 120 Hz / 144 Hz 满血** 即时切换，重启自动恢复上次设定。
-- **一键性能 / 均衡温控热切换**：无需重启即可在「极限性能（70℃+ / 关 `horae`）」与「均衡省电（48℃ 原配温控）」之间实时切换。
+- **一键性能 / 均衡温控热切换**：无需重启即可在「极限性能（70℃+ / 关 `horae` / 低延迟 `uclamp`）」与「均衡省电（48℃ 原配温控 / 默认调度）」之间实时切换。
 - **实时系统遥测与维护**：实时监控内存、6GB ZRAM 占用、CPU 超大核 / Adreno 650 GPU 频率及机身/CPU 温度；内置一键清理页面缓存与一键 `speed-profile` 编译所有第三方 App。
 
-### 4. SM8250 极限性能释放 + 6GB zstd ZRAM + 保留安全底线
+### 4. SM8250 极限性能释放 + 6GB zstd ZRAM + 6.18 EAS 跟手调度（v1.4 升级）
 位于 [`modules/tb371fc_c17_extreme_perf/`](modules/tb371fc_c17_extreme_perf/)：
 - **软件温控解锁（安全底线不碰）**：通过 `post-fs-data.sh` 绑定挂载定制 `thermal-engine.conf`，将 CPU/GPU 机身温控降频点提升至 70/75/80℃，停用 ColorOS `horae` 软件温控服务；**完整保留原版 `[BATTERY_CHARGING_CTL]` 电池充电保护与 110℃ 硬件过温熔断底线**。
 - **8GB 内存极限优化**：将 ZRAM 从默认 4 GiB LZ4 扩容并切换为 **6 GiB `zstd`**，配套调优 `swappiness=85`、`page-cluster=0`、`vfs_cache_pressure=60` 等 VM 参数。
-- **响应调优**：调整 SM8250 `schedutil/rate_limit_us=500`、6.18 主线 `3d00000.gpu/polling_interval=10` 与 UFS 预读/关 iostats。
+- **Linux 6.18 EAS 低延迟跟手优化（v1.4 新增）**：针对主线内核缺失高通 `IPerf` 触摸升频导致的点按发粘，开启 `top-app`/`display`/`foreground` 的 `uclamp.latency_sensitive=1` 并设置合理下限（`25% / 18% / 10%`，保持 `sched_pelt_multiplier=1` 默认以确保 6.18 调度器稳定性），息屏待机仍正常降回 300 MHz 深度休眠。
+- **Overlay 安全清理 & 移除高风险挂载（v1.3 修复）**：每次开机挂载 `/odm/etc/camera` 前自动清理 `workdir`，并移除曾引发 `mmlistservice` 启动竞争的 `Multimedia_Daemon_List.xml` 挂载。
 
-### 5. 全机后台日志洪峰与遥测耗电精修（v1.2 新增）
-- **根治 `drmhwc` 每秒 ~240 条日志刷屏**：Slate V2.4 下 `hwc3-service.drm` 每帧持续输出 `Encountered multiple cursor planes for CRTC 93`，导致 `logd` 长期占用 CPU；通过 `persist.log.tag.drmhwc=E` 将其清零，`logd` 占用降至 `0.0%`。
-- **压制 `audioserver` AudioBoost / 调试日志刷屏**：动态在开机阶段对 `/system_ext/etc/Multimedia_Daemon_List.xml` 绑定挂载补丁，关闭 `audioBoostEnable` 与 `audioUadUxEnable`，并将默认遗留的 `AudioBoost` / `AudioFlinger` / `AudioTrack` 等 `DEBUG` 日志级别降至 `W`/`E`。
-- **关闭 OPPO 后台统计遥测守护进程**：禁用 `ostatsd`、`ostats_pullerd` 与 `ostats_tpd`。
+### 5. 全机后台日志洪峰与遥测耗电精修
+- **根治 `drmhwc` 每秒 ~240 条日志刷屏**：通过 `persist.log.tag.drmhwc=E` 将每帧重复报错清零，`logd` CPU 占用降至 `0.0%`。
+- **压制 `audioserver` 调试日志并关闭 OPPO 后台统计遥测**：将 `AudioBoost` / `AudioFlinger` / `AudioTrack` 等 `DEBUG` 日志级别降至 `W`/`E`，禁用 `ostatsd`、`ostats_pullerd` 与 `ostats_tpd`。
 
-### 6. 防变砖模块保护（Bootloop Guard）
+### 6. 防变砖模块保护（Bootloop Guard v1.1）
 位于 [`modules/tb371fc_bootloop_guard/`](modules/tb371fc_bootloop_guard/)：
+- **180 秒开机卡死超时守护（v1.1 新增）**：即使遇到 Android Watchdog 只重启 `system_server` 而不重启内核的死循环（如卡在开机动画耗干电池），3 分钟未完成开机即自动强制重启内核，约 6 分钟内完成安全恢复。
 - 若连续 2 次开机未能到达 `sys.boot_completed=1`，第 3 次启动阶段自动给其余所有模块写入 `disable` 标记并重启救回，正常开机 10 秒后自动清零计数。
 
 ---
@@ -71,9 +72,9 @@ TB371FC-ColorOS17-Enhancement/
 ├── LICENSE                                # MIT 开源协议
 ├── build_all.py                           # 一键打包所有 SukiSU/Magisk 模块 zip 到 dist/
 ├── dist/                                  # 打包好的成品模块（可直接刷入）
-│   ├── tb371fc-c17-extreme-perf-v1.2.zip  # 极限性能 + 6GB ZRAM + 扫一扫 10s 卡顿修复 + 后台日志/遥测精修
-│   ├── tb371fc-dashboard-v2.0.zip         # 全能控制仪表盘 WebUI（功率表/限充/144Hz/温控切换）
-│   └── tb371fc-bootloop-guard-v1.0.zip    # 开机卡米自动禁用模块保护
+│   ├── tb371fc-c17-extreme-perf-v1.4.zip  # 极限性能 + 6GB ZRAM + 6.18 EAS uclamp 跟手 + 扫一扫修复 + 日志静音
+│   ├── tb371fc-dashboard-v2.1.zip         # 全能控制仪表盘 WebUI（功率表/电荷泵联动限充/144Hz/温控切换）
+│   └── tb371fc-bootloop-guard-v1.1.zip    # 开机卡米与 180s Watchdog 死循环自动自救保护
 ├── modules/                               # 各模块完整可读源码
 │   ├── tb371fc_c17_extreme_perf/
 │   ├── tb371fc_dashboard/
@@ -89,9 +90,9 @@ TB371FC-ColorOS17-Enhancement/
 ### 一、刷入 SukiSU 模块（推荐全部刷入）
 1. 将 `dist/` 目录下的 3 个 `.zip` 文件传到平板（或自行运行 `python build_all.py` 重新打包）。
 2. 打开 **SukiSU-Nova → 模块 → 从本地安装**，依次刷入：
-   - `tb371fc-bootloop-guard-v1.0.zip`（建议先装防卡米兜底）
-   - `tb371fc-c17-extreme-perf-v1.2.zip`（含 6GB ZRAM + 温控释放 + 扫码 10s 卡顿修复 + 后台日志/遥测精修）
-   - `tb371fc-dashboard-v2.0.zip`（全能控制仪表盘 WebUI）
+   - `tb371fc-bootloop-guard-v1.1.zip`（建议先装防卡米与 180s 看门狗自救兜底）
+   - `tb371fc-c17-extreme-perf-v1.4.zip`（含 6GB ZRAM + 温控释放 + 6.18 uclamp 跟手调度 + 扫码 10s 卡顿修复 + 日志静音）
+   - `tb371fc-dashboard-v2.1.zip`（全能控制仪表盘 WebUI）
 3. 重启平板后，在 SukiSU 模块页点击「**TB371FC 全能控制仪表盘**」的 **WebUI** 即可实时监控与调节。
 
 ### 二、修复微信公众号页面卡死（ADB + Root 一键执行）

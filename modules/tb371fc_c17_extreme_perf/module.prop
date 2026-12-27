@@ -1,6 +1,6 @@
 id=tb371fc_c17_extreme_perf
-name=TB371FC ColorOS 17 Extreme Perf, 6GB ZRAM & System Fixes
-version=v1.2
-versionCode=120
-author=Karttttt (for ColorOS 17 Slate by Coolapk @xiuyiqra / xiuyityer)
-description=Unleashes SM8250 CPU/GPU software thermal caps (keeps 110C HW fuse & battery ctl), 6GB zstd ZRAM, 6.18.65 sched/GPU/UFS tuning, fixes 10s camera scan stall (fwk_config.json), disables AudioBoost/AudioUadUx spam, silences 240/s drmhwc & audio debug log floods, and stops ostatsd telemetry.
+name=TB371FC ColorOS 17 Extreme Perf & Scan Fix
+version=v1.4
+versionCode=14
+author=Karttttt
+description=Snapdragon 870 extreme thermal unlock (keeps battery & 110C HW fuse), 6GB zstd ZRAM, Linux 6.18 EAS uclamp low-latency UI responsiveness, /odm/etc/camera scan stall fix, and drmhwc/AudioBoost log quiet.

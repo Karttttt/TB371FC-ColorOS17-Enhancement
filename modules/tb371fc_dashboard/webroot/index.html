@@ -99,16 +99,16 @@ svg.chart{width:100%;height:96px;display:block}
   </section>
 
   <section class="panel">
-    <h2>护电池充电保护 <span id="guardBadge" class="pill">关闭</span></h2>
+    <h2>护电池充电保护 <span id="guardBadge" class="pill">未开启</span></h2>
     <div class="ctrl-row">
       <div>
         <b>自动电量上限保护</b>
-        <p>达到上限自动降到 500mA 极低热涓流（亮屏即近似旁路供电），掉 5% 自动恢复快充</p>
+        <p>达到阈值自动关闭 35W 电荷泵并压至内核最低 500mA（~2.4W），掉 5% 恢复快充</p>
       </div>
-      <button id="btnGuard">开启</button>
+      <button id="btnGuard">已关闭</button>
     </div>
     <div class="ctrl-row">
-      <div><b>保护阈值档位</b><p>推荐日常选 80%（显著延缓电池健康度衰减）</p></div>
+      <div><b>保护阈值档位</b><p>点选档位会自动开启保护（推荐日常 80%）</p></div>
       <div class="btns" id="capBtns">
         <button data-cap="75">75%</button>
         <button data-cap="80">80%</button>
@@ -118,11 +118,12 @@ svg.chart{width:100%;height:96px;display:block}
     </div>
     <div class="ctrl-row">
       <div>
-        <b>边玩边充 · 立即低热限流（500mA / ~2.4W）</b>
-        <p>插着快充头玩大型游戏或长时间当副屏时打开，大幅减少充电发热；不玩时关掉秒回快充</p>
+        <b>边玩边充 · 立即低热限流（500mA · 关电荷泵）</b>
+        <p>插快充打游戏或当副屏时打开，关掉 35W 电荷泵大幅降温；不玩时关掉秒回快充</p>
       </div>
       <button id="btnCool">关闭</button>
     </div>
+    <p class="note">提示：6.18 主线内核未开放 0mA 硬件断充接口，最低限流为 500mA（~2.4W）。亮屏使用时可稳住电量实现近似旁路供电；息屏待机插充仍会极慢涓流补电。</p>
   </section>
 
   <section class="panel">
@@ -262,15 +263,20 @@ function render(d) {
 
   const gOn = curCfg.chg_guard === 1;
   const cOn = curCfg.chg_manual_cool === 1;
+  const tOn = curCfg.chg_throttled === 1;
   el('btnGuard').textContent = gOn ? '已开启' : '已关闭';
   el('btnGuard').className = gOn ? 'on' : '';
   el('btnCool').textContent = cOn ? '低热限流中' : '关闭';
   el('btnCool').className = cOn ? 'warn-on' : '';
   const gb = el('guardBadge');
-  if (cOn) { gb.textContent = '手动低热限流 (500mA)'; gb.className = 'pill warn'; }
-  else if (gOn) { gb.textContent = `自动保护 ≤${curCfg.chg_max}%`; gb.className = 'pill ok'; }
+  if (cOn) { gb.textContent = '手动低热限流 (500mA·关电荷泵)'; gb.className = 'pill warn'; }
+  else if (gOn && tOn) { gb.textContent = `🛡️ 保护触发中 ≤${curCfg.chg_max}% (500mA·关电荷泵)`; gb.className = 'pill warn'; }
+  else if (gOn) { gb.textContent = `✅ 自动保护待命 ≤${curCfg.chg_max}%`; gb.className = 'pill ok'; }
   else { gb.textContent = '未开启'; gb.className = 'pill'; }
-  document.querySelectorAll('#capBtns button').forEach(b => b.className = Number(b.dataset.cap) === curCfg.chg_max ? 'on' : '');
+  document.querySelectorAll('#capBtns button').forEach(b => {
+    b.className = (gOn && Number(b.dataset.cap) === curCfg.chg_max) ? 'on' : '';
+    b.style.opacity = gOn ? '1' : '0.55';
+  });
 
   el('fpsBadge').textContent = `实时 ${Math.round(d.sys.live_fps)} Hz`;
   document.querySelectorAll('#fpsBtns button').forEach(b => b.className = b.dataset.fps === curCfg.fps_mode ? 'on' : '');
@@ -294,7 +300,7 @@ function render(d) {
   el('dCapCyc').textContent = `${d.bat.cap}% · 已循环 ${d.bat.cycles} 次`;
   el('dUsbType').textContent = `${p2} · 限流 ${(d.usb.icl/1e6).toFixed(2)} A`;
   el('dTcpm').textContent = d.tcpm.online ? `${p1} · ${(d.tcpm.uv/1e6).toFixed(2)}V (上限 ${(d.tcpm.vmax/1e6).toFixed(1)}V ${(d.tcpm.imax/1e6).toFixed(2)}A)` : '未接入 USB-C PD';
-  el('dCp').textContent = cpActive ? `运行中 · ${(d.cp.uv/1e6).toFixed(2)}V (限流 ${(d.cp.imax/1e6).toFixed(2)}A)` : `未激活 (${d.cp.status || 'Idle'})`;
+  el('dCp').textContent = cpActive ? `运行中 · ${(d.cp.uv/1e6).toFixed(2)}V (限流 ${(d.cp.imax/1e6).toFixed(2)}A)` : (d.cp.pps_en === 'N' ? '已由护电池保护关闭' : `未激活 (${d.cp.status || 'Idle'})`);
   el('dHealth').textContent = (d.bat.full > 0 && d.bat.design > 0) ? `${Math.round(d.bat.full/1000)} / ${Math.round(d.bat.design/1000)} mAh (${(d.bat.full*100/d.bat.design).toFixed(1)}%)` : '—';
   el('err').style.display = 'none';
 }
@@ -319,7 +325,7 @@ el('toggleBtn').onclick = () => {
 el('resetBtn').onclick = () => { peakW = 0; history = []; el('peakW').textContent = '0.0 W'; drawChart(); };
 el('btnGuard').onclick = () => runCmd(`set_chg_guard ${curCfg.chg_guard === 1 ? 0 : 1}`, curCfg.chg_guard === 1 ? '已关闭自动电量上限' : `已开启自动电量保护 (≤${curCfg.chg_max || 80}%)`);
 el('btnCool').onclick = () => runCmd(`set_chg_cool ${curCfg.chg_manual_cool === 1 ? 0 : 1}`, curCfg.chg_manual_cool === 1 ? '已恢复满血快充' : '已开启边玩边充低热限流 (500mA)');
-document.querySelectorAll('#capBtns button').forEach(b => b.onclick = () => runCmd(`set_chg_max ${b.dataset.cap}`, `保护阈值已设为 ${b.dataset.cap}%`));
+document.querySelectorAll('#capBtns button').forEach(b => b.onclick = () => runCmd(`set_chg_max ${b.dataset.cap}`, `已开启自动保护，阈值设为 ${b.dataset.cap}%`));
 document.querySelectorAll('#fpsBtns button').forEach(b => b.onclick = () => runCmd(`set_fps ${b.dataset.fps}`, `刷新率已切换为 ${b.textContent}`));
 document.querySelectorAll('#perfBtns button').forEach(b => b.onclick = () => runCmd(`set_perf ${b.dataset.perf}`, b.dataset.perf === 'extreme' ? '已切至极限性能模式' : '已切至均衡省电模式'));
 el('btnDrop').onclick = () => runCmd('drop_caches', '已释放系统页面缓存');

@@ -11,9 +11,9 @@ CTRL="$MODDIR/bin/ctrl.sh"
     . /data/adb/tb371fc_dashboard.conf 2>/dev/null || true
     [ -n "$FPS_MODE" ] && [ "$FPS_MODE" != "auto" ] && sh "$CTRL" set_fps "$FPS_MODE" >/dev/null 2>&1 || true
   fi
-  # Ultra-lightweight 30s charge guard watcher
+  # Lightweight 10s charge guard watcher (fast response when replugging charger)
   while true; do
     sh "$CTRL" guard_tick >/dev/null 2>&1 || true
-    sleep 30
+    sleep 10
   done
 ) </dev/null >/dev/null 2>&1 &

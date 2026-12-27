@@ -19,4 +19,21 @@ if [ "$COUNT" -ge 3 ]; then
   echo 0 > "$COUNT_FILE"
   sync
   /system/bin/reboot
+  exit 0
 fi
+
+# Boot-hang watchdog: if sys.boot_completed is not 1 within 180s (e.g. system_server Watchdog loop),
+# force a kernel reboot so bootloop_guard can recover within ~6 min instead of draining battery for hours.
+(
+  i=0
+  while [ "$i" -lt 90 ]; do
+    [ "$(getprop sys.boot_completed)" = "1" ] && exit 0
+    sleep 2
+    i=$((i + 1))
+  done
+  if [ "$(getprop sys.boot_completed)" != "1" ]; then
+    echo "$(date) boot-hang timeout 180s (count=$COUNT): forcing reboot" >> "$LOG_FILE"
+    sync
+    /system/bin/reboot
+  fi
+) </dev/null >/dev/null 2>&1 &

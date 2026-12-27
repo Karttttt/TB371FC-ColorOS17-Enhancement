@@ -55,5 +55,15 @@ w() { [ -w "$2" ] && echo "$1" > "$2" 2>/dev/null || true; }
     w 0   "$q/iostats"
   done
 
+  # 7. Touch & UI responsiveness (Linux 6.18 EAS uclamp + latency_sensitive)
+  # Compensates for missing QTI IPerf touch-boost without preventing idle 300MHz deep sleep.
+  # Keep sched_pelt_multiplier at kernel default (1) for maximum 6.18 scheduler stability.
+  w 1  /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive
+  w 25 /dev/cpuctl/top-app/cpu.uclamp.min
+  w 1  /dev/cpuctl/display/cpu.uclamp.latency_sensitive
+  w 18 /dev/cpuctl/display/cpu.uclamp.min
+  w 1  /dev/cpuctl/foreground/cpu.uclamp.latency_sensitive
+  w 10 /dev/cpuctl/foreground/cpu.uclamp.min
+
   echo "$(date) applied successfully" >> "$LOG"
 ) </dev/null >/dev/null 2>&1 &
