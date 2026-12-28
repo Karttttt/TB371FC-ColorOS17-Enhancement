@@ -1,6 +1,6 @@
 id=tb371fc_bootloop_guard
 name=TB371FC Bootloop Guard
-version=v1.1
-versionCode=11
+version=v1.2
+versionCode=12
 author=Karttttt
-description=Counts failed boots (including system_server Watchdog hangs via 180s boot-timeout) and auto-disables all other modules on the 3rd consecutive failure.
+description=Bootloop protection (180s boot-hang watchdog + 3-strike module disable) and runtime deadlock self-recovery (detects system_server Watchdog loops and ath11k/rtnl_lock autosuspend D-state hangs, auto-recovers via sysrq-b).

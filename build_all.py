@@ -26,7 +26,7 @@ UPDATER_SCRIPT = "#MAGISK\n"
 TARGETS = [
     ("tb371fc_c17_extreme_perf", "tb371fc-c17-extreme-perf-v1.4.zip"),
     ("tb371fc_dashboard", "tb371fc-dashboard-v2.1.zip"),
-    ("tb371fc_bootloop_guard", "tb371fc-bootloop-guard-v1.1.zip"),
+    ("tb371fc_bootloop_guard", "tb371fc-bootloop-guard-v1.2.zip"),
 ]
 
 

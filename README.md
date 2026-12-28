@@ -57,10 +57,21 @@
 - **根治 `drmhwc` 每秒 ~240 条日志刷屏**：通过 `persist.log.tag.drmhwc=E` 将每帧重复报错清零，`logd` CPU 占用降至 `0.0%`。
 - **压制 `audioserver` 调试日志并关闭 OPPO 后台统计遥测**：将 `AudioBoost` / `AudioFlinger` / `AudioTrack` 等 `DEBUG` 日志级别降至 `W`/`E`，禁用 `ostatsd`、`ostats_pullerd` 与 `ostats_tpd`。
 
-### 6. 防变砖模块保护（Bootloop Guard v1.1）
+### 6. 防变砖与运行期黑屏睡死自救守卫（Bootloop Guard v1.2）
 位于 [`modules/tb371fc_bootloop_guard/`](modules/tb371fc_bootloop_guard/)：
-- **180 秒开机卡死超时守护（v1.1 新增）**：即使遇到 Android Watchdog 只重启 `system_server` 而不重启内核的死循环（如卡在开机动画耗干电池），3 分钟未完成开机即自动强制重启内核，约 6 分钟内完成安全恢复。
-- 若连续 2 次开机未能到达 `sys.boot_completed=1`，第 3 次启动阶段自动给其余所有模块写入 `disable` 标记并重启救回，正常开机 10 秒后自动清零计数。
+- **180 秒开机卡死超时守护（带 `sysrq-b` 兜底）**：即使遇到 Android Watchdog 只重启 `system_server` 而不重启内核的开机死循环，3 分钟未完成开机即自动强制重启（若普通关机卡死则自动走 `sysrq-b` 硬件复位）；连续 2 次开机失败，第 3 次启动阶段自动给其余模块写入 `disable` 救回。
+- **运行期黑屏死锁自愈（v1.2 新增，针对 Slate V2.5 `ath11k` / `rtnl_lock` 睡死）**：零唤醒锁后台每 30 秒极轻量巡检（深度休眠时随 CPU 冻结，零额外耗电），一旦检测到 `PowerManagerService` 连续失联 ≥ 120 秒、`system_server` 连续重启 3 次、或 `android.system.suspend-service` 线程在 `rtnl_lock`/`pm_suspend` 卡死 `D` 状态 ≥ 120 秒，立即记录现场堆栈到 `/data/adb/bootloop_guard.log`、执行 `sync` 落盘，并通过 `sysrq`（`s → u → b`）绕过会卡死的关机流程直接触发硬件冷重启自愈（内置 10 分钟防循环冷却，且不误禁用其他模块）。
+
+### 7. 根治 Slate V2.5 `ath11k` 驱动休眠/开关 Wi-Fi 死循环睡死（ARM64 内核模块热修）
+- **问题现象**：息屏待机（尤其是放包移动后）或手动开关 Wi-Fi 时，偶发 Wi-Fi 开关卡死无法打开、随后黑屏且长按电源键无响应、大核满载发热掉电。
+- **根因定位**：通过现场抓取 NMI 内核栈、`/proc/<tid>/stack` 及反汇编 V2.5 `boot_a.img` 中的 `lib/modules/wlan/ath11k.ko` 确认：
+  - V2.5 在 `ath11k_mac_op_add_interface()`（`+0x484`）新增了防重复挂载检查（`TB371FC: skip duplicate arvif %u in ar->arvifs`），但其位于 `memset(arvif, 0, 0x710)`（`+0x0f0`）和 `INIT_LIST_HEAD(&arvif->list)`（`+0x118/+0x124`）**之后**；
+  - 当休眠冷恢复或开关 Wi-Fi 导致对仍在 `ar->arvifs` 链表中的 `arvif` 再次调用 `add_interface()` 时，`INIT_LIST_HEAD` 会先将 `arvif->list.next` 覆写为指向自身（1 节点自环），随后的 `+0x484` 查重又跳过 `list_add()`，将自环保留在 `ar->arvifs` 中；
+  - 紧接着在 `+0x6d4` 调用 `ath11k_mac_txpower_recalc()`（`+0x34: ldr x9, [x9]`）遍历链表时陷入 **100% CPU 无限死循环** 并永久占死全局网络锁 `rtnl_lock`，进而连锁卡死 `wificond`、`wireguard`（`wg_pm_notification` → `autosuspend` 永久 `D` 状态）以及 `PowerManagerService`（Watchdog 无限杀 `system_server`）。
+- **解决方案**：提供纯 Python 开源无损热修与打包工具（不分发闭源镜像或 `.ko`）：
+  - [`tools/patch_ath11k_arvifs.py`](tools/patch_ath11k_arvifs.py)：在 `ath11k_mac_op_add_interface+0x0ec`（紧贴 `bl memset` **之前**）挂接 176 字节 ARM64 辅助函数（遵守 `paciasp`/`autiasp` 与 `ar->data_lock`），在 `memset` 破坏节点前安全遍历 `ar->arvifs`（带 64 步上限与自环修复）并对重复节点先执行 `list_del_init` 摘除；内置 6 组边界场景 ARM64 逐指令仿真自检。
+  - [`tools/repack_boot_ath11k.py`](tools/repack_boot_ath11k.py)：仅替换 `boot_a.img` ramdisk 中的 `lib/modules/wlan/ath11k.ko`，内核、DTB 及全部其余 ramdisk 文件逐字节原样保留并执行回环校验。
+- **实测效果**：刷入修复版 `boot_a` 后 ~14 秒正常启动，连续 5 轮 Wi-Fi 开关压测零卡死、`netd` 0% CPU、`autosuspend` 零 `D` 状态，5GHz Wi-Fi 6（`11ax`）与原厂 MAC 完整保留。
 
 ---
 
@@ -74,13 +85,15 @@ TB371FC-ColorOS17-Enhancement/
 ├── dist/                                  # 打包好的成品模块（可直接刷入）
 │   ├── tb371fc-c17-extreme-perf-v1.4.zip  # 极限性能 + 6GB ZRAM + 6.18 EAS uclamp 跟手 + 扫一扫修复 + 日志静音
 │   ├── tb371fc-dashboard-v2.1.zip         # 全能控制仪表盘 WebUI（功率表/电荷泵联动限充/144Hz/温控切换）
-│   └── tb371fc-bootloop-guard-v1.1.zip    # 开机卡米与 180s Watchdog 死循环自动自救保护
+│   └── tb371fc-bootloop-guard-v1.2.zip    # 开机卡米自救 + 运行期黑屏/ath11k 睡死 sysrq-b 自愈守卫
 ├── modules/                               # 各模块完整可读源码
 │   ├── tb371fc_c17_extreme_perf/
 │   ├── tb371fc_dashboard/
 │   └── tb371fc_bootloop_guard/
 └── tools/
-    └── fix_wechat_flutter_vulkan.py       # 微信 Flutter Vulkan 死锁一键修复 + Tinker AOT 编译脚本
+    ├── fix_wechat_flutter_vulkan.py       # 微信 Flutter Vulkan 死锁一键修复 + Tinker AOT 编译脚本
+    ├── patch_ath11k_arvifs.py             # Slate V2.5 ath11k.ko ar->arvifs 自环死锁 ARM64 热修脚本（含指令仿真自检）
+    └── repack_boot_ath11k.py              # boot_a.img 仅替换 ath11k.ko 无损重打包与逐字节回环校验脚本
 ```
 
 ---
@@ -90,7 +103,7 @@ TB371FC-ColorOS17-Enhancement/
 ### 一、刷入 SukiSU 模块（推荐全部刷入）
 1. 将 `dist/` 目录下的 3 个 `.zip` 文件传到平板（或自行运行 `python build_all.py` 重新打包）。
 2. 打开 **SukiSU-Nova → 模块 → 从本地安装**，依次刷入：
-   - `tb371fc-bootloop-guard-v1.1.zip`（建议先装防卡米与 180s 看门狗自救兜底）
+   - `tb371fc-bootloop-guard-v1.2.zip`（建议先装：开机卡米自救 + 运行期黑屏/睡死 `sysrq-b` 自愈兜底）
    - `tb371fc-c17-extreme-perf-v1.4.zip`（含 6GB ZRAM + 温控释放 + 6.18 uclamp 跟手调度 + 扫码 10s 卡顿修复 + 日志静音）
    - `tb371fc-dashboard-v2.1.zip`（全能控制仪表盘 WebUI）
 3. 重启平板后，在 SukiSU 模块页点击「**TB371FC 全能控制仪表盘**」的 **WebUI** 即可实时监控与调节。
