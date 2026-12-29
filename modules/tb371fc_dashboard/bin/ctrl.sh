@@ -17,8 +17,8 @@ rnum() {
 }
 esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 
-# Defaults
-CHG_GUARD=1
+# Defaults (CHG_GUARD=0 by default to let V2.5 native QC/PD/PPS negotiation run untouched)
+CHG_GUARD=0
 CHG_MAX=80
 CHG_MANUAL_COOL=0
 CHG_THROTTLED=0
@@ -50,11 +50,19 @@ throttle_on() {
 }
 
 throttle_off() {
-  [ -w "$PPS_EN" ] && echo Y > "$PPS_EN" 2>/dev/null || true
-  [ -w "$USB_ICL" ] && echo 3000000 > "$USB_ICL" 2>/dev/null || true
-  if [ "$CHG_THROTTLED" != "0" ]; then
-    CHG_THROTTLED=0
-    save_cfg
+  force="$1"
+  # Edge-triggered only: never spam USB_ICL / PPS_EN when already unthrottled (avoids
+  # overriding PC USB 500mA negotiation or fighting V2.5 SlateICL/AICL on fast chargers).
+  if [ "$CHG_THROTTLED" = "1" ] || [ "$force" = "force" ]; then
+    [ -w "$PPS_EN" ] && echo Y > "$PPS_EN" 2>/dev/null || true
+    cmax=$(rnum "$USB/current_max")
+    [ "$cmax" -lt 500000 ] && cmax=500000
+    [ "$cmax" -gt 3000000 ] && cmax=3000000
+    [ -w "$USB_ICL" ] && echo "$cmax" > "$USB_ICL" 2>/dev/null || true
+    if [ "$CHG_THROTTLED" != "0" ]; then
+      CHG_THROTTLED=0
+      save_cfg
+    fi
   fi
 }
 
@@ -230,9 +238,12 @@ case "$1" in
     ;;
   set_chg_guard)
     CHG_GUARD="${2:-0}"
-    [ "$CHG_GUARD" = "0" ] && CHG_THROTTLED=0
     save_cfg
-    apply_charge_guard_once
+    if [ "$CHG_GUARD" = "0" ] && [ "$CHG_MANUAL_COOL" != "1" ]; then
+      throttle_off force
+    else
+      apply_charge_guard_once
+    fi
     print_status
     ;;
   set_chg_max)
@@ -244,7 +255,11 @@ case "$1" in
   set_chg_cool)
     CHG_MANUAL_COOL="${2:-0}"
     save_cfg
-    apply_charge_guard_once
+    if [ "$CHG_MANUAL_COOL" = "0" ] && [ "$CHG_GUARD" != "1" ]; then
+      throttle_off force
+    else
+      apply_charge_guard_once
+    fi
     print_status
     ;;
   set_perf)

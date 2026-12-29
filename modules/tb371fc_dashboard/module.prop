@@ -1,6 +1,6 @@
 id=tb371fc_charge_meter
 name=TB371FC 全能控制仪表盘 (Power / 144Hz / Perf)
-version=v2.1
-versionCode=21
+version=v2.2
+versionCode=22
 author=Karttttt
-description=SukiSU WebUI all-in-one dashboard: live charging wattage, charge guard (disables SMB1396 35W PPS pump + clamps PM8150B to 500mA floor), 144Hz/120Hz/60Hz lock, and thermal profile switcher.
+description=SukiSU WebUI all-in-one dashboard: live charging wattage, optional charge guard (edge-triggered, zero V2.5 SlateICL polling interference), 144Hz/120Hz/60Hz lock, and thermal profile switcher.
